@@ -1,0 +1,60 @@
+# yt_downloader_gui.py
+import tkinter as tk
+from tkinter import filedialog, messagebox
+from pytube import YouTube
+import threading
+import os
+
+def browse_folder():
+    folder = filedialog.askdirectory()
+    if folder:
+        out_entry.delete(0, tk.END)
+        out_entry.insert(0, folder)
+
+def download_thread(url, out_path, button, progress_label):
+    try:
+        yt = YouTube(url, on_progress_callback=lambda s, c, b: None)
+        stream = yt.streams.get_highest_resolution()
+        progress_label.config(text=f"Mendownload: {yt.title}")
+        button.config(state='disabled')
+        out_file = stream.download(output_path=out_path)
+        messagebox.showinfo("Selesai", f"Video tersimpan:\n{os.path.abspath(out_file)}")
+    except Exception as e:
+        messagebox.showerror("Error", str(e))
+    finally:
+        button.config(state='normal')
+        progress_label.config(text="")
+
+def start_download():
+    url = url_entry.get().strip()
+    out_path = out_entry.get().strip() or "."
+    if not url:
+        messagebox.showwarning("Perhatian", "Masukkan URL YouTube terlebih dahulu.")
+        return
+    t = threading.Thread(target=download_thread, args=(url, out_path, dl_button, status_label), daemon=True)
+    t.start()
+
+root = tk.Tk()
+root.title("YouTube Downloader - Simple")
+root.geometry("520x200")
+
+tk.Label(root, text="YouTube URL:").pack(anchor='w', padx=10, pady=(10,0))
+url_entry = tk.Entry(root, width=70)
+url_entry.pack(padx=10)
+
+tk.Label(root, text="Folder Simpan:").pack(anchor='w', padx=10, pady=(8,0))
+frame_out = tk.Frame(root)
+out_entry = tk.Entry(frame_out, width=52)
+out_entry.pack(side='left', padx=(0,6))
+tk.Button(frame_out, text="Browse", command=browse_folder).pack(side='left')
+frame_out.pack(padx=10, pady=2)
+
+status_label = tk.Label(root, text="", fg="green")
+status_label.pack(pady=(6,0))
+
+dl_button = tk.Button(root, text="Download", width=12, command=start_download)
+dl_button.pack(pady=10)
+
+tk.Label(root, text="(Gunakan untuk konten yang Anda miliki haknya atau untuk penggunaan pribadi sesuai kebijakan.)", fg="gray").pack(anchor='w', padx=10, pady=(6,0))
+
+root.mainloop()
